@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Comparație Acțiuni</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+
+    <div class="fixed-header-bar">
+        <div class="header-content">
+            <h1>Comparație: {{ ', '.join(tickers) }}</h1>
+
+            <div class="navigation">
+                <a href="{{ url_for('index') }}">Căutare Nouă</a>
+
+                <a href="{{ url_for('show_results', ticker=current_context_ticker, scenario='base') }}">Proiecții
+                    (Model)</a>
+                <a href="{{ url_for('show_charts', ticker=current_context_ticker) }}">Charts (Grafice Istorice)</a>
+                <a class="active" href="{{ url_for('compare_stocks', tickers=','.join(tickers)) }}">Compare Stocks
+                    (Comparație)</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <hr style="border: 0; border-top: 1px solid #eee; margin-top: 0; margin-bottom: 20px;">
+
+        <div class="comparison-table">
+            <form method="GET" action="{{ url_for('compare_stocks') }}">
+
+                {% if tickers and tickers|length > 0 %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Metrică</th>
+                            {% for ticker in tickers %}
+                            <th>
+                                <input type="text" class="ticker-input" name="ticker_{{ loop.index }}"
+                                    value="{{ ticker }}" required>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set metrics = [
+                        ('Stock Price (Preț)', 'stock_price', '$', 2),
+                        ('TTM P/E (Preț/Câștig TTM)', 'ttm_pe', '', 2),
+                        ('Forward P/E (P/C Proiectat)', 'forward_pe', '', 2),
+                        ('Net Margin (Marjă Netă)', 'net_margin', '%', 2),
+                        ('TTM Rev Growth (Creștere Venit TTM)', 'ttm_rev_growth', '%', 2),
+                        ('Market Cap (Capitalizare)', 'market_cap', '$', 2)
+                        ] %}
+
+                        {% for name, key, suffix, precision in metrics %}
+                        <tr>
+                            <td class="metric-name">{{ name }}</td>
+                            {% for ticker in tickers %}
+                            {% set result = results[ticker] %}
+
+                            {% if result and result[key] is not none %}
+                            {% set value = result[key] %}
+                            <td>
+                                {% if suffix == '$' and key != 'market_cap' %}
+                                ${{ value | round(precision) }}
+                                {% elif suffix == '$' and key == 'market_cap' %}
+                                {% if value >= 1000000000000 %}
+                                ${{ (value / 1000000000000) | round(2) }}T
+                                {% elif value >= 1000000000 %}
+                                ${{ (value / 1000000000) | round(2) }}B
+                                {% else %}
+                                ${{ (value / 1000000) | round(2) }}M
+                                {% endif %}
+
+                                {% elif suffix == '%' %}
+                                {{ (value * 100) | round(precision) }}%
+
+                                {% else %}
+                                {{ value | round(precision) }}
+                                {% endif %}
+                            </td>
+                            {% else %}
+                            <td class="error-cell">N/A</td>
+                            {% endif %}
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+
+                        <tr>
+                            <td class="metric-name"></td>
+                            <td colspan="{{ tickers|length }}" class="compare-button-cell">
+                                <button type="submit" class="compare-button">Compară Acțiunile</button>
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </form>
+        </div>
+        {% else %}
+        <p>Introduceți simboluri bursiere pentru a începe comparația.</p>
+        {% endif %}
+    </div>
+</body>
+
+</html>

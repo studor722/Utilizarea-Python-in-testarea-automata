@@ -1,0 +1,9 @@
+Flask
+requests
+beautifulsoup4
+pytest
+selenium
+webdriver-manager
+yfinance
+pandas
+matplotlib

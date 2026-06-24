@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Analizator Acțiuni - Căutare</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1>Analizator acțiuni</h1>
+        <p class="info">Licență Informatică Economică, FEAA, UAIC</p>
+        <p class="info">Utilizarea Python În Testarea Automată - Stanichevici Tudor</p>
+        <hr>
+
+        <form id="searchForm" onsubmit="handleSearch(event)">
+            <label for="ticker">Introduceți simbolul acțiunii (ex: AAPL):</label>
+            <input type="text" id="ticker" required>
+            <button type="submit">Vizualizează</button>
+        </form>
+    </div>
+
+    <script>
+        function handleSearch(event) {
+            // Previne trimiterea standard a formularului
+            event.preventDefault();
+
+            const ticker = document.getElementById('ticker').value.toUpperCase();
+
+            if (ticker) {
+                // Redirecționăm direct către ruta /charts/ticker
+                window.location.href = `/charts/${ticker}`;
+            }
+        }
+    </script>
+</body>
+
+</html>

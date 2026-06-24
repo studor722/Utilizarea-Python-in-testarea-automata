@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Analiză {{ ticker }}</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+
+    <div class="fixed-header-bar">
+        <div class="header-content">
+            <h1>{{ dashboard.long_name if dashboard.long_name else ticker }} ({{ ticker }})</h1>
+
+            <div class="navigation">
+                <a href="{{ url_for('index') }}">Căutare Nouă</a>
+                <a class="active" href="{{ url_for('show_results', ticker=ticker, scenario='base') }}">Proiecții
+                    (Model)</a>
+
+                <a href="{{ url_for('show_charts', ticker=ticker) }}">Charts (Grafice Istorice)</a>
+
+                <a href="{{ url_for('compare_stocks', tickers='AAPL,MSFT,NVDA', current_ticker=ticker) }}">Compare
+                    Stocks (Comparație)</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <div class="content">
+
+            <div class="metrics">
+                <h2>Indicatori Cheie</h2>
+
+                {% if dashboard.stock_price %}
+                <div class="metric-item">
+                    <span>Stock Price</span>
+                    <span>${{ dashboard.stock_price | round(2) }}</span>
+                </div>
+                {% endif %}
+
+                {% if dashboard.market_cap %}
+                <div class="metric-item">
+                    <span>MKT.CAP</span>
+                    <span>
+                        {% if dashboard.market_cap > 1000000000000 %}
+                        ${{ (dashboard.market_cap / 1000000000000) | round(2) }}T
+                        {% elif dashboard.market_cap > 1000000000 %}
+                        ${{ (dashboard.market_cap / 1000000000) | round(2) }}B
+                        {% else %}
+                        ${{ (dashboard.market_cap / 1000000) | round(2) }}M
+                        {% endif %}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if dashboard.shares_outstanding %}
+                <div class="metric-item">
+                    <span>SHARES OUT.</span>
+                    <span>{{ dashboard.shares_outstanding | int }}</span>
+                </div>
+                {% endif %}
+
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+
+                {% if dashboard.ttm_pe %}
+                <div class="metric-item">
+                    <span>TTM P/E</span>
+                    <span>{{ dashboard.ttm_pe | round(2) }}</span>
+                </div>
+                {% endif %}
+
+                {% if dashboard.forward_pe %}
+                <div class="metric-item">
+                    <span>Forward P/E</span>
+                    <span>{{ dashboard.forward_pe | round(2) }}</span>
+                </div>
+                {% endif %}
+
+                {% if dashboard.ttm_ps_ratio %}
+                <div class="metric-item">
+                    <span>TTM P/S RATIO</span>
+                    <span>{{ dashboard.ttm_ps_ratio | round(2) }}</span>
+                </div>
+                {% endif %}
+
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+
+                {% if dashboard.ttm_eps_growth %}
+                <div class="metric-item">
+                    <span>TTM EPS GROWTH</span>
+                    <span>{{ (dashboard.ttm_eps_growth * 100) | round(2) }}%</span>
+                </div>
+                {% endif %}
+
+                {% if dashboard.ttm_rev_growth %}
+                <div class="metric-item">
+                    <span>TTM REV GROWTH</span>
+                    <span>{{ (dashboard.ttm_rev_growth * 100) | round(2) }}%</span>
+                </div>
+                {% endif %}
+
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+
+                {% if dashboard.gross_margin %}
+                <div class="metric-item">
+                    <span>GROSS MARGIN</span>
+                    <span>{{ (dashboard.gross_margin * 100) | round(2) }}%</span>
+                </div>
+                {% endif %}
+
+                {% if dashboard.net_margin %}
+                <div class="metric-item">
+                    <span>NET MARGIN</span>
+                    <span>{{ (dashboard.net_margin * 100) | round(2) }}%</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="projections-wrapper">
+                <div class="scenario-buttons">
+                    <a href="{{ url_for('show_results', ticker=ticker, scenario='bear') }}"
+                        class="btn-bear {% if active_scenario == 'bear' %}active{% endif %}">Bear Case</a>
+
+                    <a href="{{ url_for('show_results', ticker=ticker, scenario='base') }}"
+                        class="btn-base {% if active_scenario == 'base' %}active{% endif %}">Base Case</a>
+
+                    <a href="{{ url_for('show_results', ticker=ticker, scenario='bull') }}"
+                        class="btn-bull {% if active_scenario == 'bull' %}active{% endif %}">Bull Case</a>
+                </div>
+
+                <form method="POST" action="{{ url_for('show_results', ticker=ticker, scenario=active_scenario) }}">
+                    <h2>{{ active_scenario | capitalize }} Case</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Metrică</th>
+                                <th>An Curent (FY)</th>
+                                {% for i in range(1, years_of_projection + 1) %}
+                                <th>An {{ i }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="metric-name">REVENUE</td>
+                                <td class="result-cell">{{ current_year.revenue | int }}</td>
+                                {% if projections %}
+                                {% for p in projections %}<td class="result-cell">{{ p.revenue | int }}</td>{% endfor %}
+                                {% else %}
+                                {% for i in range(years_of_projection) %}<td class="result-cell">0</td>{% endfor %}
+                                {% endif %}
+                            </tr>
+                            <tr>
+                                <td class="metric-name">REV GROWTH (%)</td>
+                                <td class="empty-cell">-</td>
+                                {% for val in assumptions.rev_growth %}
+                                <td><input type="number" step="0.1" name="rev_growth" value="{{ val }}" placeholder="0">
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td class="metric-name">NET INCOME</td>
+                                <td class="result-cell">{{ current_year.net_income | int }}</td>
+                                {% if projections %}
+                                {% for p in projections %}<td class="result-cell">{{ p.net_income | int }}</td>{% endfor
+                                %}
+                                {% else %}
+                                {% for i in range(years_of_projection) %}<td class="result-cell">0</td>{% endfor %}
+                                {% endif %}
+                            </tr>
+                            <tr>
+                                <td class="metric-name">NET INC. GROWTH (%)</td>
+                                <td class="empty-cell">-</td>
+                                {% for val in assumptions.net_inc_growth %}
+                                <td><input type="number" step="0.1" name="net_inc_growth" value="{{ val }}"
+                                        placeholder="0"></td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td class="metric-name">NET INC. MARGINS (%)</td>
+                                <td class="result-cell">{{ current_year.net_margin | round(2) }}%</td>
+                                {% if projections %}
+                                {% for p in projections %}<td class="result-cell">{{ p.net_margin | round(2) }}%</td>{%
+                                endfor %}
+                                {% else %}
+                                {% for i in range(years_of_projection) %}<td class="result-cell">0.00%</td>{% endfor %}
+                                {% endif %}
+                            </tr>
+                            <tr>
+                                <td class="metric-name">EPS</td>
+                                <td class="result-cell">${{ current_year.eps | round(2) }}</td>
+                                {% if projections %}
+                                {% for p in projections %}<td class="result-cell">${{ p.eps | round(2) }}</td>{% endfor
+                                %}
+                                {% else %}
+                                {% for i in range(years_of_projection) %}<td class="result-cell">$0.00</td>{% endfor %}
+                                {% endif %}
+                            </tr>
+
+                            <tr>
+                                <td class="metric-name">PE LOW EST.</td>
+                                <td><input type="number" step="0.1" name="current_pe_low"
+                                        value="{{ assumptions.current_pe_low }}" placeholder="0"></td>
+                                {% for val in assumptions.pe_low %}
+                                <td><input type="number" step="0.1" name="pe_low" value="{{ val }}" placeholder="0">
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td class="metric-name">PE HIGH EST.</td>
+                                <td><input type="number" step="0.1" name="current_pe_high"
+                                        value="{{ assumptions.current_pe_high }}" placeholder="0"></td>
+                                {% for val in assumptions.pe_high %}
+                                <td><input type="number" step="0.1" name="pe_high" value="{{ val }}" placeholder="0">
+                                </td>
+                                {% endfor %}
+                            </tr>
+
+                            <tr>
+                                <td class="metric-name"><strong>SHARE PRICE LOW</strong></td>
+                                <td class="result-cell price-low"><strong>${{ current_year.price_low | round(2)
+                                        }}</strong></td>
+                                {% if projections %}
+                                {% for p in projections %}<td class="result-cell price-low"><strong>${{ p.price_low |
+                                        round(2) }}</strong></td>{% endfor %}
+                                {% else %}
+                                {% for i in range(years_of_projection) %}<td class="result-cell price-low">$0.00</td>{%
+                                endfor %}
+                                {% endif %}
+                            </tr>
+                            <tr>
+                                <td class="metric-name"><strong>SHARE PRICE HIGH</strong></td>
+                                <td class="result-cell price-high"><strong>${{ current_year.price_high | round(2)
+                                        }}</strong></td>
+                                {% if projections %}
+                                {% for p in projections %}<td class="result-cell price-high"><strong>${{ p.price_high |
+                                        round(2) }}</strong></td>{% endfor %}
+                                {% else %}
+                                {% for i in range(years_of_projection) %}<td class="result-cell price-high">$0.00</td>{%
+                                endfor %}
+                                {% endif %}
+                            </tr>
+
+                            <tr>
+                                <td class="metric-name">CAGR LOW</td>
+                                <td class="empty-cell">-</td>
+                                {% if cagr_results.low %}
+                                {% for val in cagr_results.low %}
+                                {% if loop.index == 1 %}
+                                <td class="empty-cell">-</td>
+                                {% else %}
+                                <td class="result-cell price-low">{{ val | round(2) }}%</td>
+                                {% endif %}
+                                {% endfor %}
+                                {% else %}
+                                {% for i in range(years_of_projection) %}
+                                {% if loop.index == 1 %}
+                                <td class="empty-cell">-</td>
+                                {% else %}
+                                <td class="result-cell price-low">0.00%</td>
+                                {% endif %}
+                                {% endfor %}
+                                {% endif %}
+                            </tr>
+                            <tr>
+                                <td class="metric-name">CAGR HIGH</td>
+                                <td class="empty-cell">-</td>
+                                {% if cagr_results.high %}
+                                {% for val in cagr_results.high %}
+                                {% if loop.index == 1 %}
+                                <td class="empty-cell">-</td>
+                                {% else %}
+                                <td class="result-cell price-high">{{ val | round(2) }}%</td>
+                                {% endif %}
+                                {% endfor %}
+                                {% else %}
+                                {% for i in range(years_of_projection) %}
+                                {% if loop.index == 1 %}
+                                <td class="empty-cell">-</td>
+                                {% else %}
+                                <td class="result-cell price-high">0.00%</td>
+                                {% endif %}
+                                {% endfor %}
+                                {% endif %}
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <button type="submit" id="calculate_button" class="submit-button">Recalculează {{ active_scenario |
+                        capitalize }} Case</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

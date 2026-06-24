@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Grafice {{ ticker }}</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+
+    <div class="fixed-header-bar">
+        <div class="header-content">
+            <h1>{{ initial_data.get('long_name', ticker) }} ({{ ticker }})</h1>
+
+            <div class="navigation">
+                <a href="{{ url_for('index') }}">Căutare Nouă</a>
+                <a href="{{ url_for('show_results', ticker=ticker, scenario='base') }}">Proiecții (Model)</a>
+                <a class="active" href="{{ url_for('show_charts', ticker=ticker) }}">Charts (Grafice Istorice)</a>
+
+                <a href="{{ url_for('compare_stocks', tickers='AAPL,MSFT,NVDA', current_ticker=ticker) }}">Compare
+                    Stocks (Comparație)</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        {% if charts|length > 0 %}
+        <div class="chart-grid">
+            {% for chart in charts %}
+            <div class="chart-box">
+                <h3>{{ chart.title }}</h3>
+                <img src="data:image/png;base64,{{ chart.image }}" alt="{{ chart.title }}">
+            </div>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <p style="text-align: center;">Nu s-au putut genera grafice. Datele financiare istorice necesare nu sunt
+            disponibile pentru acest ticker.</p>
+        {% endif %}
+
+    </div>
+</body>
+
+</html>

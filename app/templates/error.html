@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Eroare - Analizator Acțiuni</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        .error-page-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(100vh - 90px);
+        }
+
+        .error-box {
+            max-width: 500px;
+            width: 100%;
+            background: var(--gray-800);
+            padding: 40px 30px;
+            border-radius: 16px;
+            border: 1px solid var(--gray-700);
+            text-align: center;
+        }
+
+        .error-box h1 {
+            font-size: 32px;
+            margin-bottom: 16px;
+        }
+
+        .error-box p {
+            font-size: 16px;
+            color: var(--gray-500); 
+            margin-bottom: 32px;
+            line-height: 1.5;
+        }
+
+        .btn-gold {
+            display: inline-block;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, var(--gold-dark) 0%, var(--gold) 100%);
+            color: var(--black);
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            text-decoration: none;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(212, 175, 55, 0.3); 
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container error-page-wrapper">
+        <div class="error-box">
+            <h1>Eroare</h1>
+            
+            <!-- Mesajul de eroare pasat din app.py -->
+            <p>{{ message }}</p>
+            
+            <a href="{{ url_for('index') }}" class="btn-gold">Căutare Nouă</a>
+        </div>
+    </div>
+
+</body>
+
+</html>
